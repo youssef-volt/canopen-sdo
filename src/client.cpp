@@ -46,8 +46,7 @@ std::uint32_t Client::upload(std::uint16_t index, std::uint8_t subindex) {
   Frame request;
   request.id = cob_id(Function::SdoReceive, node_);
   request.len = 8;
-  const std::vector<std::uint8_t> payload = sdo_header(0x40, index, subindex);
-  for (std::size_t i = 0; i < payload.size(); ++i) request.data[i] = payload[i];
+  set_payload(request, sdo_header(0x40, index, subindex));
 
   const Frame reply = transact(request, true);
   if (reply.len < 8) throw SdoError(AbortCode::CommandSpecifierInvalid, "short SDO answer");
@@ -88,9 +87,9 @@ void Client::download(std::uint16_t index, std::uint8_t subindex, std::uint32_t 
     default:
       throw SdoError(AbortCode::CommandSpecifierInvalid, "expedited sizes are 1, 2 or 4 bytes");
   }
-  const std::vector<std::uint8_t> payload = sdo_header(command, index, subindex);
-  for (std::size_t i = 0; i < payload.size(); ++i) request.data[i] = payload[i];
-  for (std::uint8_t i = 0; i < size; ++i) {
+  set_payload(request, sdo_header(command, index, subindex));
+  const std::size_t width = size < 4 ? size : 4;
+  for (std::size_t i = 0; i < width; ++i) {
     request.data[4 + i] = static_cast<std::uint8_t>((value >> (8 * i)) & 0xFF);
   }
 

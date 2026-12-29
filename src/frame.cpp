@@ -34,6 +34,12 @@ const char* abort_name(AbortCode code) {
   return "unknown abort code";
 }
 
+void set_payload(Frame& frame, const std::vector<std::uint8_t>& payload) {
+  const std::size_t count = payload.size() < 8 ? payload.size() : 8;
+  for (std::size_t i = 0; i < count; ++i) frame.data[i] = payload[i];
+  frame.len = static_cast<std::uint8_t>(count);
+}
+
 std::uint32_t get_u32(const std::uint8_t* p) {
   return static_cast<std::uint32_t>(p[0]) | (static_cast<std::uint32_t>(p[1]) << 8) |
          (static_cast<std::uint32_t>(p[2]) << 16) | (static_cast<std::uint32_t>(p[3]) << 24);

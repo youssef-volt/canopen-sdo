@@ -75,6 +75,12 @@ const char* abort_name(AbortCode code);
 // Little-endian helpers: CANopen carries object values least significant byte
 // first inside the SDO payload, which is the opposite of Modbus and a common
 // place to get the bytes backwards.
+// Copy a payload into a frame, at most eight bytes, and set the length. Doing
+// this in one place keeps the bound visible to the compiler: a loop that writes
+// through an index the compiler cannot bound is a -Wstringop-overflow error on
+// a newer GCC even when the caller is correct.
+void set_payload(Frame& frame, const std::vector<std::uint8_t>& payload);
+
 std::uint32_t get_u32(const std::uint8_t* p);
 void put_u32(std::uint8_t* p, std::uint32_t v);
 

@@ -36,8 +36,7 @@ void Slave::heartbeat() {
 void Slave::reply_sdo(const Frame& request, const std::vector<std::uint8_t>& payload) {
   Frame reply;
   reply.id = cob_id(Function::SdoTransmit, node_);
-  reply.len = static_cast<std::uint8_t>(payload.size());
-  for (std::size_t i = 0; i < payload.size() && i < 8; ++i) reply.data[i] = payload[i];
+  set_payload(reply, payload);
   bus_.send(reply);
   (void)request;
 }
