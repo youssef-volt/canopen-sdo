@@ -1,0 +1,62 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    container:
+      image: ros:jazzy-ros-base
+      options: --user root
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: install the toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends cmake g++ make ca-certificates
+          rm -rf /var/lib/apt/lists/*
+
+      - name: configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: build
+        run: cmake --build build -j"$(nproc)"
+
+      - name: test
+        run: cd build && ctest --output-on-failure
+
+      - name: the client against its own slave
+        run: ./build/canopen-sdo --simulate | tee /tmp/simulate.txt
+
+      - name: the run reports no undelivered frames and both aborts
+        run: |
+          line=$(grep '^RESULT' /tmp/simulate.txt)
+          echo "$line"
+          echo "$line" | grep -q 'ok=1'
+          echo "$line" | grep -q 'undelivered=0'
+          echo "$line" | grep -q 'aborts=2'
+          echo "$line" | grep -q 'state=operational'
+
+      - name: a request with no CAN interface behind it is refused, not faked
+        run: |
+          set +e
+          ./build/canopen-sdo --node 5 --read 0x6041 > /tmp/nobus.txt 2>&1
+          code=$?
+          set -e
+          cat /tmp/nobus.txt
+          test "$code" -eq 2 || { echo "expected exit 2, got $code"; exit 1; }
+          grep -q "no CAN interface in this build" /tmp/nobus.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: run-output
+          path: |
+            /tmp/simulate.txt
+            /tmp/nobus.txt
